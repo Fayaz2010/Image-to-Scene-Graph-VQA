@@ -125,7 +125,7 @@ All eight processed JSON files were successfully reloaded and verified at the en
 |---|---|---|---|
 | 1 | Dataset collection | `01_Dataset_Collection.ipynb` | Completed |
 | 2 | Dataset preprocessing | `02_Dataset_Preprocessing.ipynb` | Completed; push reported, merge not independently verified |
-| 3 | External scene graph model selection and feasibility | `03_External_Model_Selection.ipynb` | Pending |
+| 3 | External scene graph model selection and feasibility | `03_External_Model_Selection.ipynb` | Technical feasibility and overlap audit verified. Model selection conditional. |
 | 4 | Object detection | `04_Object_Detection.ipynb` | Pending |
 | 5 | Attribute detection | `05_Attribute_Detection.ipynb` | Pending |
 | 6 | Relationship detection | `06_Relationship_Detection.ipynb` | Pending |
@@ -158,22 +158,44 @@ Work: filter graphs/questions; verify images and exact duplicates; validate and 
 
 **Outputs:** all eight JSON files listed in Section 4. Original graph annotations remain separate from cleaned graphs.
 
-### Phase 3 — External scene graph model selection and feasibility (pending)
+### Phase 3 — External scene graph model selection and feasibility (technical verification complete, selection conditional)
 
-**Goal:** Select two existing scene graph generation models and verify that they can be used as controlled comparison baselines.
+**Goal:** Verify two pretrained scene graph generators for controlled comparison on the existing GQA splits.
 
-**Tools:** Python, PyTorch, Hugging Face or official repositories as applicable, Google Colab, Google Drive.
+**Status and candidate roles.** Both models passed the ten-image Colab feasibility test. Step 11.40 reloaded and verified all ten saved graphs for each model against the same validation IDs and canonical input hashes. Both models reproduced the first graph exactly on their recorded CPU runs. RelTR remains the proposed External Model 1 and EGTR the proposed External Model 2. The verified report records a conditional recommendation and leaves selection open until RelTR source permission and both checkpoint usage terms are confirmed.
 
-**External model status:**
-- **Existing scene graph generation model 1:** undecided.
-- **Existing scene graph generation model 2:** undecided.
-- Do not claim a model is selected until compatibility and reproducibility have been verified.
+| Candidate | Verified CPU run | Upstream source revision | Checkpoint |
+|---|---|---|---|
+| RelTR | `20261201T190607Z-cbf71f3f` | `fca7397e9aaeccd95541e83afa4b971f3fa89014` | Visual Genome `checkpoint0149.pth` |
+| EGTR | `20261201T193702Z-9661b1d6` | `7f87450f32758ed8583948847a8186f2ee8b21e3` | Official full Visual Genome EGTR release |
 
-**Steps:** identify candidate models that accept GQA/Visual Genome-style images or provide a clear conversion path; record exact repository, commit/revision, license, dependencies, pretrained weights and hardware requirements; verify legal and practical access to checkpoints and source code; inspect supported object, attribute and relationship labels and determine whether GQA-compatible mapping or explicitly documented label alignment is possible; run a small validation-subset smoke test; measure setup time, model loading, graph generation latency and memory use; verify deterministic or fixed-inference behavior where feasible; document limitations and unsupported annotations; compare candidates against a documented selection rubric covering graph quality feasibility, environment compatibility, licensing, reproducibility and maintenance needs. Select one model for External Model 1 and one for External Model 2 only after feasibility is confirmed. Keep proposed choices separate from completed implementations.
+**Graph accuracy and efficiency.** Step 11.42 verified the paired comparison using exact labels, greedy one-to-one object matching at IoU ≥ 0.50, and directed-edge matching on mapped endpoints. The full smoke test covered the same ten validation images for both models. Six of those images remained after excluding known training overlaps.
 
-**Phase gate:** External Model 1 and External Model 2 are identified, their exact revisions and licenses are recorded, validation graph outputs are reloadable, graph text conversion is specified, and each candidate has a documented feasibility conclusion. Feasibility failure must be reported rather than replaced silently.
+| Measure | RelTR | EGTR |
+|---|---:|---:|
+| Full smoke test, object matches and F1 | 36 / 117 predictions / 127 reference, 29.51% | 34 / 148 predictions / 127 reference, 24.73% |
+| Full smoke test, directed-edge matches and F1 | 4 / 109 predictions / 400 reference, 1.57% | 6 / 794 predictions / 400 reference, 1.01% |
+| Six retained images, object matches and F1 | 11 / 62 predictions / 72 reference, 16.42% | 9 / 94 predictions / 72 reference, 10.84% |
+| Six retained images, directed-edge matches and F1 | 1 / 55 predictions / 236 reference, 0.69% | 1 / 474 predictions / 236 reference, 0.28% |
+| Six retained images, object / edge F1 on the common vocabulary | 23.66% / 4.55% | 14.63% / 0.53% |
+| Median CPU forward / graph generation per image | 4.46 s / 4.48 s | 18.28 s / 18.33 s |
+| Linux process peak RSS | 2.18 GiB | 4.00 GiB |
+| Exact GQA object / learned predicate coverage | 135/453 (29.8%) / 23/37 (62.2%) | 135/453 (29.8%) / 23/37 (62.2%) |
 
-**Proposed outputs:** `03_External_Model_Selection.ipynb`, `results/external_models/model_selection.json`, candidate smoke-test outputs and environment notes under `results/external_models/`. No canonical dataset splits or mappings are to be resampled or replaced.
+**Prediction filtering and limitations.** RelTR requires subject, predicate and object scores above 0.30 and retains only triplet endpoints as nodes. EGTR keeps object queries above 0.30, retains isolated nodes, and ranks up to 100 directed edges per image using predicate, connectivity and object scores. On the six retained images, truncating both models to the smaller edge count per image left 53 predictions each. RelTR retained its single matching edge and EGTR retained zero. RelTR had higher observed F1 and lower median runtime in these runs, while the edge counts show how the filtering policies affect precision and recall. These small validation samples, incomplete annotations and exact-name alignment limit generalization. Both models omit object attributes and lack exact matches for the two GQA geometry predicates. CPU runtime depends on preprocessing and the recorded environment. Linux RSS covers the lifetime of each Colab process. CUDA memory was unmeasured in both runs.
+
+**Training overlap and common evaluation subsets.** Step 11.41 verified the published COCO-format Visual Genome training manifest shared by both candidates. Its hash matched the EGTR run metadata. The audit matched exact image IDs against the canonical GQA validation and test splits.
+
+| Canonical split | Canonical images | Overlapping IDs for each model | Common evaluation images retained |
+|---|---:|---:|---:|
+| Validation | 500 | 281 | 219 |
+| Test | 500 | 284 | 216 |
+
+The exported allowlists retain canonical order and exclude the union of known matches. The original 4,000/500/500 split assignments, images and class mappings remain canonical. The 219/216 counts are evaluation eligibility counts. Phase 3 scored the ten-image validation smoke test and its six retained images. Test IDs were used only for the overlap audit. Earlier pretraining exposure and image-content duplicates remain outside the audit. [RelTR VG data instructions](https://github.com/yrcong/RelTR/blob/fca7397e9aaeccd95541e83afa4b971f3fa89014/data/README.md) · [EGTR VG data instructions](https://github.com/naver-ai/egtr/tree/7f87450f32758ed8583948847a8186f2ee8b21e3#download-dataset)
+
+**License and release terms.** No repository-wide license was identified at the pinned RelTR revision. EGTR source is Apache-2.0 with third-party terms in its NOTICE. Both authors provide checkpoint downloads. The EGTR checkpoint archive review found no named usage documents. Confirm RelTR source permission and the intended use of both checkpoints before final approval or redistribution. [Pinned RelTR source and release instructions](https://github.com/yrcong/RelTR/tree/fca7397e9aaeccd95541e83afa4b971f3fa89014) · [Pinned EGTR license and release instructions](https://github.com/naver-ai/egtr/tree/7f87450f32758ed8583948847a8186f2ee8b21e3#license)
+
+**Verified Drive outputs.** The executed Colab closeout `20261201T205524Z-57926bbd` saved `phase3_comparison.json`, `training_overlap.json`, `common_evaluation_subset.json`, `license_review.json` and `model_selection.json` under `results/external_models/phase3_closeout/20261201T205524Z-57926bbd/`. The canonical report is `results/external_models/model_selection.json` and records `conditional_recommendation`.
 
 ### Phase 4 — Object detection
 
