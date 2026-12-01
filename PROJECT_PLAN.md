@@ -125,16 +125,16 @@ All eight processed JSON files were successfully reloaded and verified at the en
 |---|---|---|---|
 | 1 | Dataset collection | `01_Dataset_Collection.ipynb` | Completed |
 | 2 | Dataset preprocessing | `02_Dataset_Preprocessing.ipynb` | Completed; push reported, merge not independently verified |
-| 2.5 | External scene graph model selection and feasibility | `02.5_External_Model_Selection.ipynb` | Pending |
-| 3 | Object detection | `03_Object_Detection.ipynb` | Pending |
-| 4 | Attribute detection | `04_Attribute_Detection.ipynb` | Pending |
-| 5 | Relationship detection | `05_Relationship_Detection.ipynb` | Pending |
-| 6 | Custom and external scene graph generation | `06_Scene_Graph_Generation.ipynb` | Pending |
-| 7 | Four-way VQA comparison and ground-truth reference | `07_VQA_Experiments.ipynb` | Pending |
-| 8 | Graph, VQA and efficiency evaluation | `08_Performance_Evaluation.ipynb` | Pending |
-| 9 | Research and documentation | `docs/` and README | Pending |
+| 3 | External scene graph model selection and feasibility | `03_External_Model_Selection.ipynb` | Pending |
+| 4 | Object detection | `04_Object_Detection.ipynb` | Pending |
+| 5 | Attribute detection | `05_Attribute_Detection.ipynb` | Pending |
+| 6 | Relationship detection | `06_Relationship_Detection.ipynb` | Pending |
+| 7 | Custom and external scene graph generation | `07_Scene_Graph_Generation.ipynb` | Pending |
+| 8 | Four-way VQA comparison and ground-truth reference | `08_VQA_Experiments.ipynb` | Pending |
+| 9 | Graph, VQA and efficiency evaluation | `09_Performance_Evaluation.ipynb` | Pending |
+| 10 | Research and documentation | `docs/` and README | Pending |
 
-Phase 2.5 must be completed before finalizing external-model integration. Phases 3–5 can start independently using ground-truth annotations. Phase 6 integrates the custom component outputs and selected external model outputs. The traditional-image and ground-truth-reference experiments can begin before generated graphs are ready, but the custom and external-model graph experiments require their respective graph outputs. Phase 8 depends on comparable experiment results. Phase 9 literature review can begin earlier; final conclusions require actual results.
+Phase 3 must be completed before finalizing external-model integration. Phases 4–6 can start independently using ground-truth annotations. Phase 7 integrates the custom component outputs and selected external model outputs. The traditional-image and ground-truth-reference experiments can begin before generated graphs are ready, but the custom and external-model graph experiments require their respective graph outputs. Phase 9 depends on comparable experiment results. Phase 10 literature review can begin earlier; final conclusions require actual results.
 
 ## 6. Detailed implementation path
 
@@ -158,7 +158,7 @@ Work: filter graphs/questions; verify images and exact duplicates; validate and 
 
 **Outputs:** all eight JSON files listed in Section 4. Original graph annotations remain separate from cleaned graphs.
 
-### Phase 2.5 — External scene graph model selection and feasibility (pending)
+### Phase 3 — External scene graph model selection and feasibility (pending)
 
 **Goal:** Select two existing scene graph generation models and verify that they can be used as controlled comparison baselines.
 
@@ -173,9 +173,9 @@ Work: filter graphs/questions; verify images and exact duplicates; validate and 
 
 **Phase gate:** External Model 1 and External Model 2 are identified, their exact revisions and licenses are recorded, validation graph outputs are reloadable, graph text conversion is specified, and each candidate has a documented feasibility conclusion. Feasibility failure must be reported rather than replaced silently.
 
-**Proposed outputs:** `02.5_External_Model_Selection.ipynb`, `results/external_models/model_selection.json`, candidate smoke-test outputs and environment notes under `results/external_models/`. No canonical dataset splits or mappings are to be resampled or replaced.
+**Proposed outputs:** `03_External_Model_Selection.ipynb`, `results/external_models/model_selection.json`, candidate smoke-test outputs and environment notes under `results/external_models/`. No canonical dataset splits or mappings are to be resampled or replaced.
 
-### Phase 3 — Object detection
+### Phase 4 — Object detection
 
 **Goal:** Predict object categories, bounding boxes and confidence scores from an image.
 
@@ -190,11 +190,11 @@ Work: filter graphs/questions; verify images and exact duplicates; validate and 
 4. Initialize pretrained detector and replace the classification head for the selected vocabulary. Configure training, optimizer, scheduler and checkpointing. Record seeds and hyperparameters.
 5. Train on train split, monitor loss and validation mAP. Select best checkpoint by validation performance. Consider class imbalance and unannotated/excluded objects (not guaranteed background).
 6. Evaluate on test only after selection, report mAP@0.50 and mAP@[0.50:0.95], precision/recall where appropriate, and inference examples. State the selected-vocabulary annotation limitation.
-7. Export inference function and predictions for Phase 6.
+7. Export inference function and predictions for Phase 7.
 
 **Proposed outputs:** `models/object_detection/best.pth`, `results/object_detection/training_history.json`, `metrics.json`, `predictions.json` within that results directory. Save architecture, config, mapping version and preprocessing with checkpoint.
 
-### Phase 4 — Attribute detection
+### Phase 5 — Attribute detection
 
 **Goal:** Predict multiple visual attributes for each detected object.
 
@@ -202,11 +202,11 @@ Work: filter graphs/questions; verify images and exact duplicates; validate and 
 
 **Tools / proposed model:** PyTorch, torchvision, pretrained ResNet-18 or MobileNetV3 crop classifier with 156 outputs; sigmoid and multi-label BCEWithLogitsLoss (or an explicitly justified alternative).
 
-**Steps:** inspect labels; create crop Dataset and multi-hot targets; visualize crops; implement pretrained backbone and classifier; smoke test; address imbalance and incomplete annotation (missing attributes are not necessarily true negatives); train and select on validation; tune confidence thresholds on validation; report micro/macro F1, precision/recall and mAP where appropriate; export inference using an image and object boxes. Evaluate ground-truth crops and separately predicted crops when Phase 3 is available.
+**Steps:** inspect labels; create crop Dataset and multi-hot targets; visualize crops; implement pretrained backbone and classifier; smoke test; address imbalance and incomplete annotation (missing attributes are not necessarily true negatives); train and select on validation; tune confidence thresholds on validation; report micro/macro F1, precision/recall and mAP where appropriate; export inference using an image and object boxes. Evaluate ground-truth crops and separately predicted crops when Phase 4 is available.
 
 **Proposed outputs:** `models/attribute_detection/best.pth`, `results/attribute_detection/` containing training history, metrics, thresholds and predictions. Attribute IDs start at 0.
 
-### Phase 5 — Relationship detection
+### Phase 6 — Relationship detection
 
 **Goal:** Predict directed semantic relationships between pairs of objects.
 
@@ -218,11 +218,11 @@ Work: filter graphs/questions; verify images and exact duplicates; validate and 
 
 **Proposed outputs:** `models/relationship_detection/best.pth`, `results/relationship_detection/` containing metrics, predictions, configuration and spatial-rule validation. Export a function that accepts image and predicted object instances and returns directed relation triples with confidence.
 
-### Phase 6 — Scene graph generation
+### Phase 7 — Custom and external scene graph generation
 
 **Goal:** Produce comparable custom, External Model 1 and External Model 2 scene graphs and integrate the custom three-component pipeline without using ground-truth information at inference.
 
-**Inputs:** trained checkpoints and configs from Phases 3–5, approved external-model checkpoints/configs from Phase 2.5, images and shared mappings.
+**Inputs:** trained checkpoints and configs from Phases 4–6, approved external-model checkpoints/configs from Phase 3, images and shared mappings.
 
 **Tools:** Python, PyTorch, JSON; optional NetworkX for graph inspection, Matplotlib for visualization.
 
@@ -230,7 +230,7 @@ Work: filter graphs/questions; verify images and exact duplicates; validate and 
 
 **Proposed outputs:** for each source, `generated_val.json`, `generated_test.json`, serialized graph text, metrics and generation timing under `results/scene_graphs/<source>/`. Store generation time and status per image. Generate each graph once for reuse across questions.
 
-### Phase 7 — Visual question answering experiments
+### Phase 8 — Visual question answering experiments
 
 **Goal:** Compare traditional image-based QA, custom graph QA, two existing-model graph QA approaches and an additional ground-truth graph reference under controlled conditions.
 
@@ -250,7 +250,7 @@ Work: filter graphs/questions; verify images and exact duplicates; validate and 
 
 **Proposed outputs:** `results/vqa/approach_1.jsonl`, `approach_2.jsonl`, `approach_3.jsonl`, `approach_4.jsonl`, `ground_truth_reference.jsonl` and `config.json`. Include image ID, question ID, reference answer (evaluation only), prediction, input token counts (text/visual where supported), output tokens, timing, cumulative token fields, graph-generation status and model revisions.
 
-### Phase 8 — Performance evaluation
+### Phase 9 — Performance evaluation
 
 **Goal:** Quantify graph accuracy, VQA accuracy, execution time, token consumption and cumulative token consumption across all four approaches, with the ground-truth reference reported separately.
 
@@ -262,7 +262,7 @@ Per-question token reduction = `(image_input_tokens - graph_input_tokens) / imag
 
 **Proposed outputs:** `results/evaluation/summary.csv`, `per_question.csv`, plots, metric definitions and hardware/configuration notes.
 
-### Phase 9 — Research and documentation
+### Phase 10 — Research and documentation
 
 **Goal:** Produce a reproducible academic report and assess potential novelty based on literature and measured results.
 
@@ -331,6 +331,13 @@ Image-to-Scene-Graph-VQA/
 ├── notebooks/
 │   ├── 01_Dataset_Collection.ipynb
 │   ├── 02_Dataset_Preprocessing.ipynb
+│   ├── 03_External_Model_Selection.ipynb
+│   ├── 04_Object_Detection.ipynb
+│   ├── 05_Attribute_Detection.ipynb
+│   ├── 06_Relationship_Detection.ipynb
+│   ├── 07_Scene_Graph_Generation.ipynb
+│   ├── 08_VQA_Experiments.ipynb
+│   ├── 09_Performance_Evaluation.ipynb
 │   └── ... future phase notebooks
 ├── src/                         # Proposed reusable code as models mature
 ├── configs/                     # Proposed versioned configurations
@@ -348,19 +355,19 @@ git config user.name
 git config user.email
 ```
 
-Create an appropriate branch (example for Phase 4):
+Create an appropriate branch (example for Phase 5):
 
 ```bash
-git switch -c phase-4-attribute-detection
+git switch -c phase-5-attribute-detection
 ```
 
 Develop in Colab, save persistent data/results to Drive, download the notebook to the repository's `notebooks/` directory and stage only intended source/documentation files. Review changes and author identity, commit, push and create a pull request into main. If a branch already exists, coordinate with its contributor rather than creating conflicting work.
 
 ```bash
-git add notebooks/04_Attribute_Detection.ipynb
+git add notebooks/05_Attribute_Detection.ipynb
 git status
-git commit -m "Implement Phase 4 attribute detection"
-git push -u origin phase-4-attribute-detection
+git commit -m "Implement Phase 5 attribute detection"
+git push -u origin phase-5-attribute-detection
 ```
 
 ## 10. Definition of completion
