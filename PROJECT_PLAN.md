@@ -4,7 +4,7 @@
 
 ## 1. Purpose and research question
 
-Build a computer vision pipeline that automatically converts an image into a structured scene graph containing objects, attributes and relationships. Investigate whether representing visual information as compact graph text reduces the input token requirements of visual question answering (VQA) while retaining useful answer accuracy.
+Build a computer vision pipeline that automatically converts an image into a structured scene graph containing objects, attributes and relationships. Compare traditional image-based VQA against our custom scene graph generation approach and two existing scene graph generation models (to be selected). Retain the original GQA ground-truth graph as an additional oracle reference. Investigate graph accuracy, VQA answer accuracy, execution time, token consumption and cumulative token consumption when multiple questions are asked about the same image.
 
 The graph generator must be a non-LLM computer vision pipeline. A pretrained, frozen multimodal question-answering model will be used for controlled comparisons. Token savings, accuracy and research novelty are hypotheses, not established results.
 
@@ -117,7 +117,7 @@ Source: [Stanford GQA](https://cs.stanford.edu/people/dorarad/gqa/) and Visual G
 | Selected object / attribute / learned relation classes | 453 / 156 / 37 |
 | Additional proposed geometry relations | left, right (use exact mapping names) |
 
-All eight processed JSON files were successfully reloaded and verified at the end of Phase 2. The selected vocabularies were derived from training frequencies only (object >=20, attribute >=20, non-left/right relation >=50). They are initial configurations; any changes require coordination and versioning. Preserve original ground truth for Experiment B.
+All eight processed JSON files were successfully reloaded and verified at the end of Phase 2. The selected vocabularies were derived from training frequencies only (object >=20, attribute >=20, non-left/right relation >=50). They are initial configurations; any changes require coordination and versioning. Preserve original ground truth for the additional reference experiment.
 
 ## 5. Project roadmap
 
@@ -125,15 +125,16 @@ All eight processed JSON files were successfully reloaded and verified at the en
 |---|---|---|---|
 | 1 | Dataset collection | `01_Dataset_Collection.ipynb` | Completed |
 | 2 | Dataset preprocessing | `02_Dataset_Preprocessing.ipynb` | Completed; push reported, merge not independently verified |
+| 2.5 | External scene graph model selection and feasibility | `02.5_External_Model_Selection.ipynb` | Pending |
 | 3 | Object detection | `03_Object_Detection.ipynb` | Pending |
 | 4 | Attribute detection | `04_Attribute_Detection.ipynb` | Pending |
 | 5 | Relationship detection | `05_Relationship_Detection.ipynb` | Pending |
-| 6 | Scene graph generation | `06_Scene_Graph_Generation.ipynb` | Pending |
-| 7 | VQA experiments | `07_VQA_Experiments.ipynb` | Pending |
-| 8 | Performance evaluation | `08_Performance_Evaluation.ipynb` | Pending |
+| 6 | Custom and external scene graph generation | `06_Scene_Graph_Generation.ipynb` | Pending |
+| 7 | Four-way VQA comparison and ground-truth reference | `07_VQA_Experiments.ipynb` | Pending |
+| 8 | Graph, VQA and efficiency evaluation | `08_Performance_Evaluation.ipynb` | Pending |
 | 9 | Research and documentation | `docs/` and README | Pending |
 
-Phases 3–5 can start independently using ground-truth annotations. Phase 6 integrates their outputs. Phase 7 baselines A/B can begin before Phase 6, but Experiment C requires generated graphs. Phase 8 depends on comparable experiment results. Phase 9 literature review can begin earlier; final conclusions require actual results.
+Phase 2.5 must be completed before finalizing external-model integration. Phases 3–5 can start independently using ground-truth annotations. Phase 6 integrates the custom component outputs and selected external model outputs. The traditional-image and ground-truth-reference experiments can begin before generated graphs are ready, but the custom and external-model graph experiments require their respective graph outputs. Phase 8 depends on comparable experiment results. Phase 9 literature review can begin earlier; final conclusions require actual results.
 
 ## 6. Detailed implementation path
 
@@ -156,6 +157,23 @@ Work: download official scene graphs and balanced question annotations; intersec
 Work: filter graphs/questions; verify images and exact duplicates; validate and clip boxes, remove unusable objects and dangling relationships; inspect annotation integrity; analyze training class frequencies; select vocabularies; build class mappings and task-specific data; save and reload for verification.
 
 **Outputs:** all eight JSON files listed in Section 4. Original graph annotations remain separate from cleaned graphs.
+
+### Phase 2.5 — External scene graph model selection and feasibility (pending)
+
+**Goal:** Select two existing scene graph generation models and verify that they can be used as controlled comparison baselines.
+
+**Tools:** Python, PyTorch, Hugging Face or official repositories as applicable, Google Colab, Google Drive.
+
+**External model status:**
+- **Existing scene graph generation model 1:** undecided.
+- **Existing scene graph generation model 2:** undecided.
+- Do not claim a model is selected until compatibility and reproducibility have been verified.
+
+**Steps:** identify candidate models that accept GQA/Visual Genome-style images or provide a clear conversion path; record exact repository, commit/revision, license, dependencies, pretrained weights and hardware requirements; verify legal and practical access to checkpoints and source code; inspect supported object, attribute and relationship labels and determine whether GQA-compatible mapping or explicitly documented label alignment is possible; run a small validation-subset smoke test; measure setup time, model loading, graph generation latency and memory use; verify deterministic or fixed-inference behavior where feasible; document limitations and unsupported annotations; compare candidates against a documented selection rubric covering graph quality feasibility, environment compatibility, licensing, reproducibility and maintenance needs. Select one model for External Model 1 and one for External Model 2 only after feasibility is confirmed. Keep proposed choices separate from completed implementations.
+
+**Phase gate:** External Model 1 and External Model 2 are identified, their exact revisions and licenses are recorded, validation graph outputs are reloadable, graph text conversion is specified, and each candidate has a documented feasibility conclusion. Feasibility failure must be reported rather than replaced silently.
+
+**Proposed outputs:** `02.5_External_Model_Selection.ipynb`, `results/external_models/model_selection.json`, candidate smoke-test outputs and environment notes under `results/external_models/`. No canonical dataset splits or mappings are to be resampled or replaced.
 
 ### Phase 3 — Object detection
 
@@ -202,43 +220,45 @@ Work: filter graphs/questions; verify images and exact duplicates; validate and 
 
 ### Phase 6 — Scene graph generation
 
-**Goal:** Integrate the three components into one automatic image-to-graph pipeline without using ground-truth information at inference.
+**Goal:** Produce comparable custom, External Model 1 and External Model 2 scene graphs and integrate the custom three-component pipeline without using ground-truth information at inference.
 
-**Inputs:** trained checkpoints and configs from Phases 3–5, images, shared mappings.
+**Inputs:** trained checkpoints and configs from Phases 3–5, approved external-model checkpoints/configs from Phase 2.5, images and shared mappings.
 
 **Tools:** Python, PyTorch, JSON; optional NetworkX for graph inspection, Matplotlib for visualization.
 
-**Steps:** load models once; detect objects; assign stable per-image instance IDs; predict attributes on detected crops; predict relations on detected pairs; apply validated geometry rules if accepted; remove dangling references and duplicates; convert graphs into deterministic compact text; visualize sample graphs; measure graph quality against cleaned ground truth using documented object matching (class and IoU), attribute and relation metrics; measure end-to-end generation time. Freeze thresholds/serialization using validation only.
+**Steps:** implement separate adapters for the custom pipeline, External Model 1 and External Model 2; load models once; for the custom pipeline, detect objects, assign stable per-image instance IDs, predict attributes on detected crops and relations on detected pairs, apply validated geometry rules if accepted, remove dangling references and duplicates and convert graphs into deterministic compact text; for each external model, preserve its supported output schema and add a documented conversion to the shared graph text format without using GQA ground-truth information at inference; visualize sample graphs from all three methods; measure graph quality against cleaned ground truth using the same object matching policy (class and IoU), attribute and relation metrics and documented label alignment; measure graph-generation latency and peak resources for every method. Freeze thresholds and serialization using validation only.
 
-**Proposed outputs:** `results/scene_graphs/generated_val.json`, `generated_test.json`, corresponding serialized graph files and `metrics.json`. Store generation time per image. Generate each graph once for reuse across questions.
+**Proposed outputs:** for each source, `generated_val.json`, `generated_test.json`, serialized graph text, metrics and generation timing under `results/scene_graphs/<source>/`. Store generation time and status per image. Generate each graph once for reuse across questions.
 
 ### Phase 7 — Visual question answering experiments
 
-**Goal:** Compare image-based QA and graph-based QA under controlled conditions.
+**Goal:** Compare traditional image-based QA, custom graph QA, two existing-model graph QA approaches and an additional ground-truth graph reference under controlled conditions.
 
 **Inputs:** `filtered_questions.json`, original `ground_truth_graphs.json`, generated graphs, images and split IDs.
 
 **Tools / candidate model:** Hugging Face Transformers, PyTorch; Qwen2-VL-2B-Instruct or another feasible multimodal model that supports both image and text-only prompts. Final model selection depends on availability, memory and verified processor behavior. Use the same frozen model and exact revision for all conditions.
 
-| Experiment | Input | Purpose |
+| Approach | Input | Purpose |
 |---|---|---|
-| A | Original image + question | Image baseline |
-| B | Original GQA ground-truth graph text + question | Oracle graph baseline (not an automatic method) |
-| C | Generated graph text + question | Proposed automatic pipeline |
+| 1 | Original image + question | Traditional image-based VQA |
+| 2 | Custom generated graph text + question | Proposed custom scene graph pipeline |
+| 3 | External Model 1 generated graph text + question | Existing scene graph model comparison |
+| 4 | External Model 2 generated graph text + question | Existing scene graph model comparison |
+| Reference | Original GQA ground-truth graph text + question | Oracle graph reference (not an automatic method) |
 
-**Steps:** choose model and document processor/token counting; design consistent concise answer prompt and generation settings; define deterministic graph serialization shared across B and C; validate on a small validation subset; fix all settings; run identical test question IDs across all three experiments; store predictions, raw answers, normalized answers, token counts, latency and failure status per question. Never include ground-truth answers in prompts. Handle context limits consistently and record truncation. Keep original graph baseline intact; optional additional controlled filtered-graph baseline must be separately labeled.
+**Steps:** choose one frozen QA model and document its exact revision and processor/token counting behavior; design a consistent concise answer prompt and generation settings; define and share the deterministic graph serialization across Approaches 2–4 and the reference; validate on a small validation subset; fix all settings; run identical test question IDs across all approaches; store predictions, raw answers, normalized answers, per-question input/output token counts, latency, cumulative tokens, graph reuse status and failure status. Never include ground-truth answers in prompts. Handle context limits consistently and record truncation. Keep the ground-truth reference separate from the four evaluated approaches.
 
-**Proposed outputs:** `results/vqa/experiment_a.jsonl`, `experiment_b.jsonl`, `experiment_c.jsonl`, `config.json`. Include image ID, question ID, reference answer (evaluation only), prediction, input token counts (text/visual where supported), output tokens, timing, status and model revision.
+**Proposed outputs:** `results/vqa/approach_1.jsonl`, `approach_2.jsonl`, `approach_3.jsonl`, `approach_4.jsonl`, `ground_truth_reference.jsonl` and `config.json`. Include image ID, question ID, reference answer (evaluation only), prediction, input token counts (text/visual where supported), output tokens, timing, cumulative token fields, graph-generation status and model revisions.
 
 ### Phase 8 — Performance evaluation
 
-**Goal:** Quantify tradeoffs rather than assume graphs improve efficiency.
+**Goal:** Quantify graph accuracy, VQA accuracy, execution time, token consumption and cumulative token consumption across all four approaches, with the ground-truth reference reported separately.
 
 **Tools:** Python, pandas, NumPy, Matplotlib, appropriate metric libraries.
 
-**Steps:** join experiment outputs by question ID; verify identical coverage and report failures; use documented GQA-compatible or explicitly defined normalized exact-match accuracy; report per-condition token totals/means and percentage reduction relative to A; compare visual and text token counts from the actual model processor (not raw character counts or placeholder count alone); compare output tokens and answer accuracy; report graph component metrics; measure latency and peak GPU memory under comparable hardware/settings; include graph generation in C end-to-end cost; report single-question and multi-question graph reuse, and distinguish image caching baselines where supported; estimate monetary cost only with stated pricing assumptions (local inference is not an API bill); report accuracy/efficiency tradeoffs, uncertainty and limitations. Consider image-level bootstrap confidence intervals to account for multiple questions on one image.
+**Steps:** join experiment outputs by question ID; verify identical coverage and report failures; use documented GQA-compatible or explicitly defined normalized exact-match accuracy; report graph accuracy and VQA answer accuracy for every applicable approach; report per-approach token totals and means and percentage reduction relative to the traditional image baseline; compare visual and text token counts from the actual model processor (not raw character counts or placeholder count alone); separately calculate cumulative token consumption for questions grouped by image and compare graph reuse to repeated image/token processing; include graph-generation tokens/time in Approaches 2–4 when graph text is counted as input or is reprocessed, and distinguish already-generated graph reuse from fresh graph generation; compare output tokens and answer accuracy; report graph component metrics for objects, attributes and relationships where available; measure latency and peak GPU memory under comparable hardware/settings; distinguish single-question from multi-question graph reuse and image caching where supported; estimate monetary cost only with stated pricing assumptions (local inference is not an API bill); report accuracy/efficiency tradeoffs, uncertainty and limitations. Consider image-level bootstrap confidence intervals to account for multiple questions on one image.
 
-Token reduction = `(A_input_tokens - C_input_tokens) / A_input_tokens * 100`, where baseline is nonzero. Negative values are possible. Use aggregate totals or explicitly label per-question averages. Compare B similarly, but distinguish oracle performance from deployable performance.
+Per-question token reduction = `(image_input_tokens - graph_input_tokens) / image_input_tokens * 100`, where the image baseline is nonzero. Negative values are possible. Report aggregate totals and per-question averages separately. For multiple questions about one image, compare cumulative tokens using the same question order or group policy across approaches. Report graph-generation cost once, per repeated question, or amortized across all questions on the image according to a clearly labeled policy. The ground-truth reference is an oracle and must be distinguished from deployable Approaches 1–4.
 
 **Proposed outputs:** `results/evaluation/summary.csv`, `per_question.csv`, plots, metric definitions and hardware/configuration notes.
 
@@ -293,8 +313,8 @@ Before training, validate data types, class ranges, file presence, bbox bounds a
 ## 8. Persistence and reproducibility rules
 
 - Store datasets in `GQA_Project/images` and `GQA_Project/processed`. Keep original annotations intact.
-- Store model checkpoints under `GQA_Project/models/<component>/`, with run-specific subdirectories for concurrent experiments. Record paths to the approved integration checkpoint for each component.
-- Store results under `GQA_Project/results/<component>/`, with run-specific subdirectories. Save results incrementally so Colab disconnections do not lose completed experiments.
+- Store model checkpoints under `GQA_Project/models/<component>/`, with run-specific subdirectories for concurrent experiments. Record paths to the approved custom and external-model integration checkpoints and exact revisions.
+- Store results under `GQA_Project/results/<component>/`, with run-specific subdirectories. Save results incrementally so Colab disconnections do not lose completed experiments. External-model feasibility and VQA outputs must remain separately identifiable.
 - Save checkpoint state dictionaries and sufficient architecture/configuration metadata to reconstruct the model, plus optimizer/scheduler state and epoch for training resumption. Only load trusted checkpoints.
 - Use a local Colab cache for training images if Drive I/O is too slow; Drive is the persistent source, not `/content` alone.
 - Use the same splits and mappings in every phase. Document a hash or version of shared inputs and record exact code commit and environment for each experiment.
@@ -345,4 +365,4 @@ git push -u origin phase-4-attribute-detection
 
 ## 10. Definition of completion
 
-A phase is complete when its notebook runs from a fresh runtime using documented prerequisites, expected files exist in persistent storage and are reloadable, validation checks pass, relevant results and limitations are recorded, and code has been reviewed and merged. A successful training run alone does not establish research success. The final project must compare the three QA conditions fairly and report actual measured tradeoffs even if the hypothesis is not supported.
+A phase is complete when its notebook runs from a fresh runtime using documented prerequisites, expected files exist in persistent storage and are reloadable, validation checks pass, relevant results and limitations are recorded, and code has been reviewed and merged. A successful training run alone does not establish research success. The final project must compare traditional image VQA, the custom scene graph approach and both existing-model approaches fairly, while reporting the ground-truth graph as a separate oracle reference and actual measured tradeoffs even if the hypothesis is not supported.
