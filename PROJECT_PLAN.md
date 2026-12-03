@@ -126,7 +126,7 @@ All eight processed JSON files were successfully reloaded and verified at the en
 | 1 | Dataset collection | `01_Dataset_Collection.ipynb` | Completed |
 | 2 | Dataset preprocessing | `02_Dataset_Preprocessing.ipynb` | Completed; push reported, merge not independently verified |
 | 3 | External scene graph model selection and feasibility | `03_External_Model_Selection.ipynb` | Technical feasibility and overlap audit verified. Model selection conditional. |
-| 4 | Object detection | `04_Object_Detection.ipynb` | Pending |
+| 4 | Object detection | `04_Object_Detection.ipynb` | Initial baseline trained and evaluated |
 | 5 | Attribute detection | `05_Attribute_Detection.ipynb` | Pending |
 | 6 | Relationship detection | `06_Relationship_Detection.ipynb` | Pending |
 | 7 | Custom and external scene graph generation | `07_Scene_Graph_Generation.ipynb` | Pending |
@@ -197,24 +197,34 @@ The exported allowlists retain canonical order and exclude the union of known ma
 
 **Verified Drive outputs.** The executed Colab closeout `20261201T205524Z-57926bbd` saved `phase3_comparison.json`, `training_overlap.json`, `common_evaluation_subset.json`, `license_review.json` and `model_selection.json` under `results/external_models/phase3_closeout/20261201T205524Z-57926bbd/`. The canonical report is `results/external_models/model_selection.json` and records `conditional_recommendation`.
 
-### Phase 4 — Object detection
+### Phase 4 — Object detection (initial baseline trained and evaluated)
 
-**Goal:** Predict object categories, bounding boxes and confidence scores from an image.
+**Status.** Run `frcnn-20261202T065521Z-708e1769` in `notebooks/04_Object_Detection.ipynb` completed all 10 epochs in Google Colab on an NVIDIA Tesla T4. The notebook verified the saved `last.pth`, resumed training partway through epoch 7 and recorded completion. This run is the initial trained object detection baseline for the custom scene graph pipeline.
 
-**Inputs:** `images/`, `object_detection_data.json`, `class_mappings.json`, `dataset_splits.json`.
+**Data and model.** The detector uses torchvision Faster R-CNN with a ResNet-50 FPN backbone initialized from COCO V1 weights. Its replacement prediction head has 454 outputs, with the existing 453 GQA object classes at IDs 1–453 and background at ID 0. The run used the canonical 4,000 training, 500 validation and 500 test images with the stored `object_detection_data.json`, `class_mappings.json` and `dataset_splits.json`. The integrity audit verified all 5,000 images and recorded 61,893 selected training boxes and 7,330 selected validation boxes.
 
-**Tools / proposed model:** PyTorch, torchvision, pretrained Faster R-CNN with ResNet-50 FPN as a candidate baseline. Compare feasibility with available GPU resources; architecture not finalized. For this candidate, 453 foreground categories + background = 454 output classes. Object IDs start at 1; 0 reserved for background.
+**Training configuration.** Batch size 2, seed 42, CUDA mixed precision, and three trainable backbone stages. SGD used an initial learning rate of 0.005, momentum of 0.9 and weight decay of 0.0005. StepLR multiplied the learning rate by 0.1 every four epochs. Training used horizontal flips with probability 0.5. The detector targets a 480-pixel short edge with an 800-pixel long-edge cap. The run saved a resumable checkpoint every 250 steps and around epoch validation. The best checkpoint was selected by validation mAP and used for held-out testing after training completed.
 
-**Steps:**
-1. Mount Drive, verify paths, GPU and dependencies. Inspect annotation examples and class distributions.
-2. Implement a PyTorch Dataset/DataLoader; load RGB images and XYXY boxes, integer labels; handle empty targets and consistent transforms. Use detection-specific collation.
-3. Visualize examples and verify image/box alignment. Run a small forward/backward smoke test.
-4. Initialize pretrained detector and replace the classification head for the selected vocabulary. Configure training, optimizer, scheduler and checkpointing. Record seeds and hyperparameters.
-5. Train on train split, monitor loss and validation mAP. Select best checkpoint by validation performance. Consider class imbalance and unannotated/excluded objects (not guaranteed background).
-6. Evaluate on test only after selection, report mAP@0.50 and mAP@[0.50:0.95], precision/recall where appropriate, and inference examples. State the selected-vocabulary annotation limitation.
-7. Export inference function and predictions for Phase 7.
+**Verified COCO-style bounding-box metrics.** AP averages over IoU thresholds 0.50–0.95. mAR100 is mean average recall with up to 100 detections per image. Values are percentages.
 
-**Proposed outputs:** `models/object_detection/best.pth`, `results/object_detection/training_history.json`, `metrics.json`, `predictions.json` within that results directory. Save architecture, config, mapping version and preprocessing with checkpoint.
+| Split | mAP | AP50 | AP75 | mAR100 |
+|---|---:|---:|---:|---:|
+| Validation | 6.91% | 12.38% | 6.90% | 17.23% |
+| Held-out test | 7.68% | 13.65% | 7.49% | 18.21% |
+
+**Google Drive artifacts.** Paths below are relative to `/content/drive/MyDrive/GQA_Project/`.
+
+| Artifact | Path |
+|---|---|
+| Validation-selected weights | `models/object_detection/frcnn-20261202T065521Z-708e1769/best.pth` |
+| Resumable training state | `models/object_detection/frcnn-20261202T065521Z-708e1769/last.pth` |
+| Validation metrics and predictions | `results/object_detection/frcnn-20261202T065521Z-708e1769/metrics_val.json` and `predictions_val.json` in the same directory |
+| Test metrics and predictions | `results/object_detection/frcnn-20261202T065521Z-708e1769/metrics.json` and `predictions.json` in the same directory |
+| Run records and plots | `results/object_detection/frcnn-20261202T065521Z-708e1769/` contains `run_config.json`, `dataset_integrity.json`, `training_history.json`, `learning_curves.png` and `visualizations/` |
+
+The prediction exports contain per-image instance IDs, canonical class IDs and names, confidence scores, and absolute XYXY boxes in original-image pixels. They keep up to 50 detections per image at confidence ≥ 0.50. The COCO metrics use the detector's separate low score floor of 0.001.
+
+**Research limitation.** Validation and test mAP are both below 8%, and mAR100 is below 19% on both splits. Missed, mislabeled or poorly localized objects can propagate to attribute crops, relation candidates and downstream VQA. GQA's selected-vocabulary annotations are incomplete, so some plausible detections can be scored as false positives. The figures establish the baseline's measured accuracy on these splits, with downstream impact still to be measured.
 
 ### Phase 5 — Attribute detection
 
