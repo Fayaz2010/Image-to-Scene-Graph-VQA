@@ -127,7 +127,7 @@ All eight processed JSON files were successfully reloaded and verified at the en
 | 2 | Dataset preprocessing | `02_Dataset_Preprocessing.ipynb` | Completed; push reported, merge not independently verified |
 | 3 | External scene graph model selection and feasibility | `03_External_Model_Selection.ipynb` | Technical feasibility and overlap audit verified. Model selection conditional. |
 | 4 | Object detection | `04_Object_Detection.ipynb` | Initial baseline trained and evaluated |
-| 5 | Attribute detection | `05_Attribute_Detection.ipynb` | Pending |
+| 5 | Attribute detection | `05_Attribute_Detection.ipynb` | Completed (reported by project owner) |
 | 6 | Relationship detection | `06_Relationship_Detection.ipynb` | Pending |
 | 7 | Custom and external scene graph generation | `07_Scene_Graph_Generation.ipynb` | Pending |
 | 8 | Four-way VQA comparison and ground-truth reference | `08_VQA_Experiments.ipynb` | Pending |
@@ -226,7 +226,7 @@ The prediction exports contain per-image instance IDs, canonical class IDs and n
 
 **Research limitation.** Validation and test mAP are both below 8%, and mAR100 is below 19% on both splits. Missed, mislabeled or poorly localized objects can propagate to attribute crops, relation candidates and downstream VQA. GQA's selected-vocabulary annotations are incomplete, so some plausible detections can be scored as false positives. The figures establish the baseline's measured accuracy on these splits, with downstream impact still to be measured.
 
-### Phase 5 — Attribute detection
+### Phase 5 — Attribute detection (completed; reported by project owner)
 
 **Goal:** Predict multiple visual attributes for each detected object.
 
