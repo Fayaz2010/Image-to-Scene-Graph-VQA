@@ -128,8 +128,8 @@ All eight processed JSON files were successfully reloaded and verified at the en
 | 3 | External scene graph model selection and feasibility | `03_External_Model_Selection.ipynb` | Technical feasibility and overlap audit verified. Model selection conditional. |
 | 4 | Object detection | `04_Object_Detection.ipynb` | Initial baseline trained and evaluated |
 | 5 | Attribute detection | `05_Attribute_Detection.ipynb` | Completed (reported by project owner) |
-| 6 | Relationship detection | `06_Relationship_Detection.ipynb` | Pending |
-| 7 | Custom and external scene graph generation | `07_Scene_Graph_Generation.ipynb` | Pending |
+| 6 | Relationship detection | `06_Relationship_Detection.ipynb` | Completed (reported by project owner) |
+| 7 | Custom and external scene graph generation | `07_Scene_Graph_Generation.ipynb` | Completed (reported by project owner) |
 | 8 | Four-way VQA comparison and ground-truth reference | `08_VQA_Experiments.ipynb` | Pending |
 | 9 | Graph, VQA and efficiency evaluation | `09_Performance_Evaluation.ipynb` | Pending |
 | 10 | Research and documentation | `docs/` and README | Pending |
@@ -238,7 +238,7 @@ The prediction exports contain per-image instance IDs, canonical class IDs and n
 
 **Proposed outputs:** `models/attribute_detection/best.pth`, `results/attribute_detection/` containing training history, metrics, thresholds and predictions. Attribute IDs start at 0.
 
-### Phase 6 — Relationship detection
+### Phase 6 — Relationship detection (completed; reported by project owner)
 
 **Goal:** Predict directed semantic relationships between pairs of objects.
 
@@ -250,7 +250,7 @@ The prediction exports contain per-image instance IDs, canonical class IDs and n
 
 **Proposed outputs:** `models/relationship_detection/best.pth`, `results/relationship_detection/` containing metrics, predictions, configuration and spatial-rule validation. Export a function that accepts image and predicted object instances and returns directed relation triples with confidence.
 
-### Phase 7 — Custom and external scene graph generation
+### Phase 7 — Custom and external scene graph generation (completed; reported by project owner)
 
 **Goal:** Produce comparable custom, External Model 1 and External Model 2 scene graphs and integrate the custom three-component pipeline without using ground-truth information at inference.
 
