@@ -130,7 +130,7 @@ All eight processed JSON files were successfully reloaded and verified at the en
 | 5 | Attribute detection | `05_Attribute_Detection.ipynb` | Completed (reported by project owner) |
 | 6 | Relationship detection | `06_Relationship_Detection.ipynb` | Completed (reported by project owner) |
 | 7 | Custom and external scene graph generation | `07_Scene_Graph_Generation.ipynb` | Completed (reported by project owner) |
-| 8 | Four-way VQA comparison and ground-truth reference | `08_VQA_Experiments.ipynb` | Pending |
+| 8 | Four-way VQA comparison and ground-truth reference | `08_VQA_Experiments.ipynb` | Experiment run on 6,158 test questions; notebook is present locally but untracked, and Drive outputs/review/merge remain to be verified |
 | 9 | Graph, VQA and efficiency evaluation | `09_Performance_Evaluation.ipynb` | Pending |
 | 10 | Research and documentation | `docs/` and README | Pending |
 
@@ -262,13 +262,26 @@ The prediction exports contain per-image instance IDs, canonical class IDs and n
 
 **Proposed outputs:** for each source, `generated_val.json`, `generated_test.json`, serialized graph text, metrics and generation timing under `results/scene_graphs/<source>/`. Store generation time and status per image. Generate each graph once for reuse across questions.
 
-### Phase 8 — Visual question answering experiments
+### Phase 8 — Visual question answering experiments (run; repository integration pending)
 
 **Goal:** Compare traditional image-based QA, custom graph QA, two existing-model graph QA approaches and an additional ground-truth graph reference under controlled conditions.
 
 **Inputs:** `filtered_questions.json`, original `ground_truth_graphs.json`, generated graphs, images and split IDs.
 
-**Tools / candidate model:** Hugging Face Transformers, PyTorch; Qwen2-VL-2B-Instruct or another feasible multimodal model that supports both image and text-only prompts. Final model selection depends on availability, memory and verified processor behavior. Use the same frozen model and exact revision for all conditions.
+**Run recorded in the local notebook.** `08_VQA_Experiments.ipynb` records a Colab run using `Qwen/Qwen2-VL-2B-Instruct` at revision `1860c46f12b7449d0f5b426a7474ab715342bc65`, float16 on a Tesla T4, greedy decoding and batch size 1. Its validation pilot used 200 questions (seed 42); the test run reports 6,158 questions for each of the four approaches, the ground-truth reference and an added question-only blind control. The notebook records a common subset of 2,194 questions on 216 images. The execution output says the final JSONL files, `summary.csv` and `phase8_report.md` were saved to Drive under `GQA_Project/results/vqa/p8-v1`. These remote files have not been independently checked from this repository. The notebook itself is currently untracked, so Phase 8 is run but not yet repository-integrated or reviewed/merged.
+
+**Initial recorded test results (from the notebook output; exact match):**
+
+| Condition | Accuracy | Mean input tokens | Input reduction vs image | Median VQA seconds |
+|---|---:|---:|---:|---:|
+| Image (Approach 1) | 67.782% | 317.779 | 0.000% | 0.222 |
+| Custom graph (Approach 2) | 38.113% | 160.428 | 49.516% | 0.083 |
+| RelTR graph (Approach 3) | 41.393% | 177.703 | 44.080% | 0.082 |
+| EGTR graph (Approach 4) | 41.263% | 186.262 | 41.386% | 0.081 |
+| Ground-truth graph reference | 67.928% | 264.601 | 16.734% | 0.105 |
+| Question-only blind control | 35.775% | 50.816 | 84.009% | 0.072 |
+
+These are descriptive results from the recorded notebook, not final conclusions. The blind control is an added diagnostic and is not one of the four planned approaches. On the common subset, the notebook reports 68.368%, 37.785%, 41.386%, 39.745%, 69.371% and 36.919% accuracy respectively in the same condition order. Phase 9 must interpret the large graph QA accuracy gap, account for the high blind-control score, verify output completeness and answer normalization, and analyze image-level uncertainty and cumulative graph-generation cost. Input-token reduction excludes output tokens; the notebook also reports total input-plus-output token counts.
 
 | Approach | Input | Purpose |
 |---|---|---|
@@ -280,7 +293,7 @@ The prediction exports contain per-image instance IDs, canonical class IDs and n
 
 **Steps:** choose one frozen QA model and document its exact revision and processor/token counting behavior; design a consistent concise answer prompt and generation settings; define and share the deterministic graph serialization across Approaches 2–4 and the reference; validate on a small validation subset; fix all settings; run identical test question IDs across all approaches; store predictions, raw answers, normalized answers, per-question input/output token counts, latency, cumulative tokens, graph reuse status and failure status. Never include ground-truth answers in prompts. Handle context limits consistently and record truncation. Keep the ground-truth reference separate from the four evaluated approaches.
 
-**Proposed outputs:** `results/vqa/approach_1.jsonl`, `approach_2.jsonl`, `approach_3.jsonl`, `approach_4.jsonl`, `ground_truth_reference.jsonl` and `config.json`. Include image ID, question ID, reference answer (evaluation only), prediction, input token counts (text/visual where supported), output tokens, timing, cumulative token fields, graph-generation status and model revisions.
+**Recorded outputs:** the notebook writes `approach_1.jsonl`, `approach_2.jsonl`, `approach_3.jsonl`, `approach_4.jsonl`, `ground_truth_reference.jsonl`, `blind_control.jsonl`, `config.json`, `summary.csv` and `phase8_report.md` under `GQA_Project/results/vqa/p8-v1`. Verify those Drive files are present and reloadable, then review and track the notebook in the repository before marking the phase fully complete.
 
 ### Phase 9 — Performance evaluation
 
