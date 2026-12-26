@@ -130,8 +130,8 @@ All eight processed JSON files were successfully reloaded and verified at the en
 | 5 | Attribute detection | `05_Attribute_Detection.ipynb` | Completed (reported by project owner) |
 | 6 | Relationship detection | `06_Relationship_Detection.ipynb` | Completed (reported by project owner) |
 | 7 | Custom and external scene graph generation | `07_Scene_Graph_Generation.ipynb` | Completed (reported by project owner) |
-| 8 | Four-way VQA comparison and ground-truth reference | `08_VQA_Experiments.ipynb` | Experiment run on 6,158 test questions; notebook is present locally but untracked, and Drive outputs/review/merge remain to be verified |
-| 9 | Graph, VQA and efficiency evaluation | `09_Performance_Evaluation.ipynb` | Pending |
+| 8 | Four-way VQA comparison and ground-truth reference | `08_VQA_Experiments.ipynb` | Completed; Phase 9 verifies all six conditions and reproduces saved scores on the 6,158 test questions |
+| 9 | Graph, VQA and efficiency evaluation | `09_Performance_Evaluation.ipynb` | Completed; notebook includes validation, metrics, uncertainty, token/cumulative cost analysis, plots and conclusions |
 | 10 | Research and documentation | `docs/` and README | Pending |
 
 Phase 3 must be completed before finalizing external-model integration. Phases 4–6 can start independently using ground-truth annotations. Phase 7 integrates the custom component outputs and selected external model outputs. The traditional-image and ground-truth-reference experiments can begin before generated graphs are ready, but the custom and external-model graph experiments require their respective graph outputs. Phase 9 depends on comparable experiment results. Phase 10 literature review can begin earlier; final conclusions require actual results.
@@ -305,7 +305,9 @@ These are descriptive results from the recorded notebook, not final conclusions.
 
 Per-question token reduction = `(image_input_tokens - graph_input_tokens) / image_input_tokens * 100`, where the image baseline is nonzero. Negative values are possible. Report aggregate totals and per-question averages separately. For multiple questions about one image, compare cumulative tokens using the same question order or group policy across approaches. Report graph-generation cost once, per repeated question, or amortized across all questions on the image according to a clearly labeled policy. The ground-truth reference is an oracle and must be distinguished from deployable Approaches 1–4.
 
-**Proposed outputs:** `results/evaluation/summary.csv`, `per_question.csv`, plots, metric definitions and hardware/configuration notes.
+**Recorded outputs:** `results/evaluation/p9-v1/` contains the evaluation tables, per-question data, plots, metric definitions and configuration written by the notebook. Drive persistence is governed by the shared project setup described above.
+
+**Recorded conclusions:** image input scored 67.8% accuracy; generated scene graphs scored 38.1–41.4%. Graph inputs used 41–50% fewer input tokens per question without caching; symmetric context caching gave an estimated 15–18% reduction on all test questions. The ground-truth graph scored 67.9%, indicating that generated graph quality limits VQA performance. The custom graph was 2.3 percentage points above the question-only blind control across all test questions, while the difference was not significant on the common subset. The hypothesis of reducing tokens while maintaining accuracy was not supported. Caching values are accounting estimates, not measured inference runs.
 
 ### Phase 10 — Research and documentation
 
